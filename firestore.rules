@@ -1,0 +1,141 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Marketers collection: public registration & verification; admin management
+    match /marketers/{docId} {
+      allow read, create: if true;
+      allow update, delete: if true;
+    }
+
+    // URL Submissions: marketer submissions & deletions (correcting mistakes); admin verification
+    match /url_submissions/{docId} {
+      allow read, create: if true;
+      allow update, delete: if true;
+    }
+
+    // Brand Submissions: marketer company leads & deletions (correcting mistakes); admin verification
+    match /brand_submissions/{docId} {
+      allow read, create: if true;
+      allow update, delete: if true;
+    }
+
+    // Public Gallery Items: public view & admin/system management
+    match /gallery_items/{docId} {
+      allow read: if true;
+      allow create, update, delete: if true;
+    }
+
+    // Partner profiles: only owner can write
+    match /partners/{userId} {
+      allow read: if true;
+      allow create: if request.auth != null 
+                    && request.auth.uid == userId 
+                    && request.resource.data.keys().hasAll(["email", "createdAt"]);
+      allow update, delete: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Admins collection: only whitelisted admin email can create their admin doc
+    match /admins/{adminId} {
+      allow create: if request.auth != null 
+                    && request.auth.uid == adminId 
+                    && request.auth.token.email == "fredomosimuas@gmail.com";
+      allow read: if request.auth != null && request.auth.uid == adminId;
+      allow update, delete: if false;
+    }
+
+    // Billboards subcollection: owner may write; admins may toggle verification
+    match /partners/{userId}/billboards/{billboardId} {
+      allow read: if true;
+      allow create: if request.auth != null 
+                    && request.auth.uid == userId 
+                    && request.resource.data.createdAt is timestamp 
+                    && (!(request.resource.data.keys().hasAny(["verified"])) || request.resource.data.verified == false);
+      allow update: if request.auth != null && (request.auth.uid == userId || 
+                       (get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.isAdmin == true 
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["verified","verifiedBy","verifiedByEmail","verifiedAt","updatedAt"])));
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Radio subcollection
+    match /partners/{userId}/radio/{listingId} {
+      allow read: if true;
+      allow create: if request.auth != null 
+                    && request.auth.uid == userId 
+                    && request.resource.data.createdAt is timestamp 
+                    && (!(request.resource.data.keys().hasAny(["verified"])) || request.resource.data.verified == false);
+      allow update: if request.auth != null && (request.auth.uid == userId || 
+                       (get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.isAdmin == true 
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["verified","verifiedBy","verifiedByEmail","verifiedAt","updatedAt"])));
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Television subcollection
+    match /partners/{userId}/television/{listingId} {
+      allow read: if true;
+      allow create: if request.auth != null 
+                    && request.auth.uid == userId 
+                    && request.resource.data.createdAt is timestamp 
+                    && (!(request.resource.data.keys().hasAny(["verified"])) || request.resource.data.verified == false);
+      allow update: if request.auth != null && (request.auth.uid == userId || 
+                       (get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.isAdmin == true 
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["verified","verifiedBy","verifiedByEmail","verifiedAt","updatedAt"])));
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Newspaper subcollection
+    match /partners/{userId}/newspaper/{listingId} {
+      allow read: if true;
+      allow create: if request.auth != null 
+                    && request.auth.uid == userId 
+                    && request.resource.data.createdAt is timestamp 
+                    && (!(request.resource.data.keys().hasAny(["verified"])) || request.resource.data.verified == false);
+      allow update: if request.auth != null && (request.auth.uid == userId || 
+                       (get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.isAdmin == true 
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["verified","verifiedBy","verifiedByEmail","verifiedAt","updatedAt"])));
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Digital subcollection
+    match /partners/{userId}/digital/{listingId} {
+      allow read: if true;
+      allow create: if request.auth != null 
+                    && request.auth.uid == userId 
+                    && request.resource.data.createdAt is timestamp 
+                    && (!(request.resource.data.keys().hasAny(["verified"])) || request.resource.data.verified == false);
+      allow update: if request.auth != null && (request.auth.uid == userId || 
+                       (get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.isAdmin == true 
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["verified","verifiedBy","verifiedByEmail","verifiedAt","updatedAt"])));
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // SMS subcollection
+    match /partners/{userId}/sms/{listingId} {
+      allow read: if true;
+      allow create: if request.auth != null 
+                    && request.auth.uid == userId 
+                    && request.resource.data.createdAt is timestamp 
+                    && (!(request.resource.data.keys().hasAny(["verified"])) || request.resource.data.verified == false);
+      allow update: if request.auth != null && (request.auth.uid == userId || 
+                       (get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.isAdmin == true 
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["verified","verifiedBy","verifiedByEmail","verifiedAt","updatedAt"])));
+      allow delete: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Admin audit logs: only authenticated admins can read and create logs
+    match /admin_audit_logs/{logId} {
+      allow read: if request.auth != null 
+                  && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.isAdmin == true;
+      allow create: if request.auth != null 
+                    && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.isAdmin == true;
+      allow update, delete: if false;
+    }
+
+    // Default: allow read to all, deny writes to top-level collections
+    match /{document=**} {
+      allow read: if true;
+      allow write: if false;
+    }
+  }
+}
